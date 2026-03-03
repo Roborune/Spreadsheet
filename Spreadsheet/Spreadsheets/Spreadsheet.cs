@@ -166,7 +166,7 @@ public class Spreadsheet
     /// <exception cref="InvalidNameException">
     ///   If the provided name is invalid, throws an InvalidNameException.
     /// </exception>
-    public object this[string name] => GetCellContents(name);
+    public object this[string name] => GetCellValue(name);
 
     /// <summary>
     /// Constructs a spreadsheet using the saved data in the file referred to by
@@ -325,6 +325,10 @@ public class Spreadsheet
         if (content.StartsWith("="))
         {
             IList<string> update = SetCellContents(name, new Formula(content.Substring(1)));
+            foreach (string cell in update)
+            {
+                _cells[cell].Value = (_cells[cell].Contents as Formula)?.Evaluate(LookupCell) ?? _cells[cell].Contents;
+            }
             Changed = true;
             return update;
         }
@@ -335,11 +339,22 @@ public class Spreadsheet
         // Numbers
         if (double.TryParse(content, out double number))
         {
-            return SetCellContents(name, number);
+            IList<string> update = SetCellContents(name, number);
+            foreach (string cell in update)
+            {
+                _cells[cell].Value = (_cells[cell].Contents as Formula)?.Evaluate(LookupCell) ?? _cells[cell].Contents;
+            }
+            return update;
         }
 
-        // Strings (everything else)
-        return SetCellContents(name, content);
+        // Strings (everything else), also accounts for empties
+        IList<string> updateCells = SetCellContents(name, content);
+        foreach (string cell in updateCells)
+        {
+            _cells.TryGetValue(cell, out Cell? gotCell);
+            gotCell?.Value = (gotCell.Contents as Formula)?.Evaluate(LookupCell) ?? gotCell.Contents;
+        }
+        return updateCells;
     }
 
     /// <summary>
@@ -623,5 +638,21 @@ public class Spreadsheet
         {
             throw new InvalidNameException();
         }
+    }
+
+    /// <summary>
+    /// Looks up a given cell and returns its double value.
+    /// </summary>
+    /// <param name="name">The name of the cell to look up.</param>
+    /// <returns>The value of the cell.</returns>
+    /// <exception cref="ArgumentException">If the cell's value is not a double.</exception>
+    private double LookupCell(string name)
+    {
+        if (_cells[name].Value is double value)
+        {
+            return value;
+        }
+
+        throw new ArgumentException($"Cell {name} does not contain a valid value!");
     }
 }

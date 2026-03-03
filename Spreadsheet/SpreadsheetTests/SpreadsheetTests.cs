@@ -23,11 +23,46 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 public sealed class SpreadsheetTests
 {
     // --- GetCellValue ---
-    // For PS6, values are not yet set. So, we can only test for defaults
     [TestMethod]
     public void GetCellValue_EmptyCell_ReturnsEmpty()
     {
         Assert.AreEqual("", new Spreadsheet().GetCellValue("A1"));
+    }
+
+    [TestMethod]
+    public void GetCellValue_Double_ReturnsValue()
+    {
+        Spreadsheet spreadsheet = new Spreadsheet();
+        spreadsheet.SetContentsOfCell("A1", "1.02");
+        Assert.AreEqual(1.02, spreadsheet.GetCellValue("A1"));
+    }
+    
+    [TestMethod]
+    public void GetCellValue_String_ReturnsString()
+    {
+        Spreadsheet spreadsheet = new Spreadsheet();
+        spreadsheet.SetContentsOfCell("B9", "Hello World");
+        Assert.AreEqual("Hello World", spreadsheet.GetCellValue("B9"));
+    }
+    
+    [TestMethod]
+    public void GetCellValue_SimpleFormulaValidReferences_CalculatesCorrect()
+    {
+        Spreadsheet spreadsheet = new Spreadsheet();
+        spreadsheet.SetContentsOfCell("B2", "10");
+        spreadsheet.SetContentsOfCell("A1", "=B2+C7");
+        spreadsheet.SetContentsOfCell("C7", "3");
+        Assert.AreEqual(13.0, spreadsheet.GetCellValue("A1"));
+    }
+    
+    [TestMethod]
+    public void GetCellValue_SimpleFormulaInvalidReferences_ReturnsFormulaError()
+    {
+        Spreadsheet spreadsheet = new Spreadsheet();
+        spreadsheet.SetContentsOfCell("B2", "Str");
+        spreadsheet.SetContentsOfCell("A1", "=B2+C7");
+        spreadsheet.SetContentsOfCell("C7", "3");
+        Assert.IsTrue(spreadsheet.GetCellValue("A1") is FormulaError);
     }
 
     // --- Indexer ---
@@ -92,7 +127,7 @@ public sealed class SpreadsheetTests
     [TestMethod]
     public void Constructor_LoadNullJSONFile_ThrowsException()
     {
-        string filePath = "L3.txt";
+        string filePath = "LNull.txt";
 
         // Create file
         File.WriteAllText(filePath, "null");
