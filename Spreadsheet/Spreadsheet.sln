@@ -12,6 +12,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Spreadsheets", "Spreadsheet
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpreadsheetTests", "SpreadsheetTests\SpreadsheetTests.csproj", "{AFD05FA4-4788-4901-9F75-E61C5B9C7114}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GUI", "GUI\GUI.csproj", "{B259996A-B7E2-4A45-9BB0-A6B27AF791ED}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -42,5 +44,9 @@ Global
 		{AFD05FA4-4788-4901-9F75-E61C5B9C7114}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{AFD05FA4-4788-4901-9F75-E61C5B9C7114}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{AFD05FA4-4788-4901-9F75-E61C5B9C7114}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B259996A-B7E2-4A45-9BB0-A6B27AF791ED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B259996A-B7E2-4A45-9BB0-A6B27AF791ED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B259996A-B7E2-4A45-9BB0-A6B27AF791ED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B259996A-B7E2-4A45-9BB0-A6B27AF791ED}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
