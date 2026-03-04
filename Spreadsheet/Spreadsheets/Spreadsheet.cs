@@ -406,11 +406,18 @@ public class Spreadsheet
         return _cells.TryGetValue(name, out Cell? cell) ? cell.Color : Cell.DefaultColor;
     }
     
+    /// <summary>
+    /// Sets the color of the given cell.
+    /// </summary>
+    /// <param name="name">Name of the cell.</param>
+    /// <param name="color">Color to set (hexadecimal).</param>
     public void SetColorOfCell(string name, string color)
     {
         // Normalize and check cell name
         name = name.ToUpper();
         CheckNameValidity(name); 
+        
+        Console.WriteLine(color);
         
         _cells.GetOrAdd(name, new Cell()).Color = color;
     }

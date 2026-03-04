@@ -93,6 +93,11 @@ public partial class SpreadsheetPage
         }
     }
 
+    /// <summary>
+    /// The handler for all key presses on the page.
+    /// </summary>
+    /// <param name="key">The key press that occured.</param>
+    /// <returns>The handling of the key press.</returns>
     [JSInvokable]
     public Task HandleKeyPress(string key)
     {
@@ -127,8 +132,15 @@ public partial class SpreadsheetPage
         _contentBox.FocusAsync();
     }
 
+    /// <summary>
+    /// Gets the contents of the cell at a given row and column.
+    /// </summary>
+    /// <param name="row">The row of the cell.</param>
+    /// <param name="col">The column of the cell</param>
+    /// <returns>The contents of the cell in string form.</returns>
     public string GetCellContents(int row, int col)
     {
+        // Ensure in bounds
         if (row < 0 || col < 0)
         {
             return "";
@@ -137,20 +149,30 @@ public partial class SpreadsheetPage
         return CellContentsToString(_spreadsheet.GetCellContents(GetCellName(row, col)));
     }
 
+    /// <summary>
+    /// Sets the contents of the cell at a given row and column.
+    /// </summary>
+    /// <param name="row">The row of the cell.</param>
+    /// <param name="col">The column of the cell.</param>
+    /// <param name="value">The contents to set the cell to.</param>
     private void SetCellContents(int row, int col, string value)
     {
+        // Ensure in bounds
         if (row < 0 || col < 0)
         {
             return;
         }
 
+        // Attempt to set the cell contents. If invalid, show the error window.
         try
         {
+            // Record the state for undo/redo
             if (value != GetCellContents(row, col))
             {
                 RecordCellState(row, col);
             }
             
+            // Set the contents and update backing
             _spreadsheet.SetContentsOfCell(GetCellName(row, col), value);
             ReloadCellBacking(row, col);
         }
@@ -160,16 +182,28 @@ public partial class SpreadsheetPage
         }
     }
     
+    /// <summary>
+    /// Gets the color of the cell at the given location.
+    /// </summary>
+    /// <param name="row">Row of the cell.</param>
+    /// <param name="col">Column of the cell.</param>
+    /// <returns>The hexadecimal color of the cell.</returns>
     public string GetCellColor(int row, int col)
     {
         if (row < 0 || col < 0)
         {
-            return "";
+            return Cell.DefaultColor;
         }
 
         return CellContentsToString(_spreadsheet.GetCellColor(GetCellName(row, col)));
     }
     
+    /// <summary>
+    /// Sets the color of a cell at the given location.
+    /// </summary>
+    /// <param name="row">The row of the cell.</param>
+    /// <param name="col">The column of the cell.</param>
+    /// <param name="value">The hexadecimal color to set the cell to.</param>
     private void SetCellColor(int row, int col, string value)
     {
         if (row < 0 || col < 0)
