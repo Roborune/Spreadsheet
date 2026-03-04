@@ -6,8 +6,6 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using Spreadsheets;
-using System;
-using System.IO;
 using Microsoft.AspNetCore.Components;
 
 namespace GUI.Components.Pages;
@@ -129,6 +127,7 @@ public partial class SpreadsheetPage
         _selectedCol = col;
 
         SelectedCellDisplayText = SelectedCellContents;
+        SelectedCellDisplayColor = SelectedCellColor;
         _contentBox.FocusAsync();
     }
 
@@ -206,11 +205,13 @@ public partial class SpreadsheetPage
     /// <param name="value">The hexadecimal color to set the cell to.</param>
     private void SetCellColor(int row, int col, string value)
     {
+        // Ensure in bounds
         if (row < 0 || col < 0)
         {
             return;
         }
 
+        // Attempt to set the cell color. If invalid, show the error window.
         try
         {
             if (value != GetCellColor(row, col))
@@ -227,6 +228,11 @@ public partial class SpreadsheetPage
         }
     }
 
+    /// <summary>
+    /// Converts cell contents to a string form as it does in the spreadsheet.
+    /// </summary>
+    /// <param name="contents">The contents of the cell.</param>
+    /// <returns>The string value of the contents.</returns>
     private string CellContentsToString(object contents)
     {
         if (contents is Formula.Formula f) return $"={f}";

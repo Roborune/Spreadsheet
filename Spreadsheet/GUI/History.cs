@@ -1,7 +1,6 @@
-﻿using System;
-using GUI.Components.Pages;
+﻿namespace GUI;
 
-namespace GUI;
+using Components.Pages;
 using System.Collections.Generic;
  
 using Spreadsheets;
@@ -28,6 +27,7 @@ public class History(Spreadsheet spreadsheet, SpreadsheetPage gui)
         _redo.Push(GetCurrentState(historyStep.Row, historyStep.Col));
         
         spreadsheet.SetContentsOfCell(SpreadsheetPage.GetCellName(historyStep.Row, historyStep.Col), historyStep.Contents);
+        spreadsheet.SetColorOfCell(SpreadsheetPage.GetCellName(historyStep.Row, historyStep.Col), historyStep.Color);
         gui.ReloadCellBacking(historyStep.Row, historyStep.Col);
     }
 
@@ -42,11 +42,12 @@ public class History(Spreadsheet spreadsheet, SpreadsheetPage gui)
         _undo.Push(GetCurrentState(historyStep.Row, historyStep.Col));
         
         spreadsheet.SetContentsOfCell(SpreadsheetPage.GetCellName(historyStep.Row, historyStep.Col), historyStep.Contents);
+        spreadsheet.SetColorOfCell(SpreadsheetPage.GetCellName(historyStep.Row, historyStep.Col), historyStep.Color);
         gui.ReloadCellBacking(historyStep.Row, historyStep.Col);
     }
 
     private HistoryStep GetCurrentState(int row, int col)
     {
-        return new HistoryStep(row, col, gui.GetCellContents(row, col));
+        return new HistoryStep(row, col, gui.GetCellContents(row, col), gui.GetCellColor(row, col));
     }
 }

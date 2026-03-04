@@ -68,18 +68,18 @@
                             int r = row;
                             int c = col;
 
-                            <td @onclick="() => CellClicked(r, c)" style="padding:0 !important; background-color=@CellsBackingColors[r,c]">
+                            <td @onclick="() => CellClicked(r, c)" style="padding:0 !important;">
                                 @{
                                     bool selected = _selectedRow == r && _selectedCol == c;
                                     if (selected)
                                     {
-                                        <div class="spreadcell selected-cell">
+                                        <div class="spreadcell selected-cell" style="background-color: @SelectedCellDisplayColor">
                                             @SelectedCellDisplayText
                                         </div>
                                     }
                                     else
                                     {
-                                        <div class="spreadcell">
+                                        <div class="spreadcell" style="background-color: @CellsBackingColors[r,c]">
                                             @CellsBackingStore[r, c]
                                         </div>
                                     }

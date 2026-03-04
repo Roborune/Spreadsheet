@@ -58,6 +58,6 @@ public class Cell
     /// <summary>
     /// The default color of a cell.
     /// </summary>
-    public static readonly string DefaultColor = "#FFFFFF";
+    public static readonly string DefaultColor = "#ffffff";
     
 }

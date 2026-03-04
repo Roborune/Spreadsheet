@@ -417,8 +417,6 @@ public class Spreadsheet
         name = name.ToUpper();
         CheckNameValidity(name); 
         
-        Console.WriteLine(color);
-        
         _cells.GetOrAdd(name, new Cell()).Color = color;
     }
 
