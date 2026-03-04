@@ -571,6 +571,8 @@ public class FormulaError
     ///  Gets the reason why this FormulaError was created.
     /// </summary>
     public string Reason { get; private set; }
+
+    public override string ToString() => $"Formula Error: {Reason}";
 }
 
 /// <summary>

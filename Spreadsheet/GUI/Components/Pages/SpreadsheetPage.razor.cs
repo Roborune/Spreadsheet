@@ -5,11 +5,15 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
+using Spreadsheets;
+using System;
+using System.IO;
+using Microsoft.AspNetCore.Components;
 
 namespace GUI.Components.Pages;
 
 /// <summary>
-/// TODO: Fill in
+/// TODO: Fill in 
 /// </summary>
 public partial class SpreadsheetPage
 {
@@ -26,7 +30,7 @@ public partial class SpreadsheetPage
     /// <summary>
     /// Provides an easy way to convert from an index to a letter (0 -> A)
     /// </summary>
-    private char[] Alphabet { get; } = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray();
+    private static char[] Alphabet { get; } = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray();
 
 
     /// <summary>
@@ -40,6 +44,73 @@ public partial class SpreadsheetPage
     ///   <remarks>Backing Store for HTML</remarks>
     /// </summary>
     private string[,] CellsBackingStore { get; set; } = new string[Rows, Cols];
+    private string[,] CellsBackingColors { get; set; } = new string[Rows, Cols];
+
+
+    private Spreadsheet _spreadsheet = new();
+    private History? _history;
+
+    private int _selectedRow, _selectedCol;
+    private ElementReference _contentBox;
+    
+
+    private string SelectedCellDisplayText { get; set; } = "";
+    private string SelectedCellDisplayColor { get; set; } = "";
+
+
+    private bool ShowError { get; set; } = false;
+
+    private string SelectedCellContents
+    {
+        get => GetCellContents(_selectedRow, _selectedCol);
+        set
+        {
+            SetCellContents(_selectedRow, _selectedCol, value);
+            SelectedCellDisplayText = CellsBackingStore[_selectedRow, _selectedCol];
+        }
+    }
+
+    private string SelectedCellColor
+    {
+        get => GetCellColor(_selectedRow, _selectedCol);
+        set
+        {
+            SetCellColor(_selectedRow, _selectedCol, value);
+            SelectedCellDisplayColor = CellsBackingColors[_selectedRow, _selectedCol];
+        }
+    }
+    
+    
+    /// <summary>
+    /// Adds a listener for keypresses on blazor page.
+    /// </summary>
+    /// <param name="firstRender">Whether this is the first time the page is loaded.</param>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JsRuntime.InvokeVoidAsync("addKeyPressListener", DotNetObjectReference.Create(this));
+        }
+    }
+
+    [JSInvokable]
+    public Task HandleKeyPress(string key)
+    {
+        if (key == "Ctrl+Z")
+        {
+            _history?.Undo();
+            StateHasChanged();
+        }
+
+        if (key == "Ctrl+Shift+Z")
+        {
+            _history?.Redo();
+            StateHasChanged();
+        }
+        
+        return Task.CompletedTask;
+    }
+    
 
 
     /// <summary>
@@ -47,11 +118,108 @@ public partial class SpreadsheetPage
     /// </summary>
     /// <param name="row">The row component of the cell's coordinates</param>
     /// <param name="col">The column component of the cell's coordinates</param>
-    private void CellClicked( int row, int col )
+    private void CellClicked(int row, int col)
     {
+        _selectedRow = row;
+        _selectedCol = col;
 
+        SelectedCellDisplayText = SelectedCellContents;
+        _contentBox.FocusAsync();
     }
 
+    public string GetCellContents(int row, int col)
+    {
+        if (row < 0 || col < 0)
+        {
+            return "";
+        }
+
+        return CellContentsToString(_spreadsheet.GetCellContents(GetCellName(row, col)));
+    }
+
+    private void SetCellContents(int row, int col, string value)
+    {
+        if (row < 0 || col < 0)
+        {
+            return;
+        }
+
+        try
+        {
+            if (value != GetCellContents(row, col))
+            {
+                RecordCellState(row, col);
+            }
+            
+            _spreadsheet.SetContentsOfCell(GetCellName(row, col), value);
+            ReloadCellBacking(row, col);
+        }
+        catch (Exception e)
+        {
+            ShowError = true;
+        }
+    }
+    
+    public string GetCellColor(int row, int col)
+    {
+        if (row < 0 || col < 0)
+        {
+            return "";
+        }
+
+        return CellContentsToString(_spreadsheet.GetCellColor(GetCellName(row, col)));
+    }
+    
+    private void SetCellColor(int row, int col, string value)
+    {
+        if (row < 0 || col < 0)
+        {
+            return;
+        }
+
+        try
+        {
+            if (value != GetCellColor(row, col))
+            {
+                RecordCellState(row, col);
+            }
+            
+            _spreadsheet.SetColorOfCell(GetCellName(row, col), value);
+            ReloadCellBacking(row, col);
+        }
+        catch (Exception e)
+        {
+            ShowError = true;
+        }
+    }
+
+    private string CellContentsToString(object contents)
+    {
+        if (contents is Formula.Formula f) return $"={f}";
+        return contents.ToString() ?? "";
+    }
+
+    /// <summary>
+    /// Records the state of a cell directly before a change to its contents.
+    /// </summary>
+    /// <param name="row">The row of the cell.</param>
+    /// <param name="col">The col of the cell.</param>
+    private void RecordCellState(int row, int col)
+    {
+        _history ??= new History(_spreadsheet, this);
+        _history.RecordCell(row, col);
+    }
+
+    /// <summary>
+    /// Gets the name of the cell at a given row and column.
+    /// </summary>
+    /// <param name="row">The row of the cell.</param>
+    /// <param name="col">The column of the cell.</param>
+    /// <returns>The name of the cell.</returns>
+    public static string GetCellName(int row, int col)
+    {
+        return $"{Alphabet[col]}{row + 1}";
+    }
 
     /// <summary>
     /// Saves the current spreadsheet, by providing a download of a file
@@ -59,8 +227,7 @@ public partial class SpreadsheetPage
     /// </summary>
     private async void SaveFile()
     {
-        await JsRuntime.InvokeVoidAsync( "downloadFile", FileSaveName, 
-            "replace this with the json representation of the current spreadsheet" );
+        await JsRuntime.InvokeVoidAsync("downloadFile", FileSaveName, _spreadsheet.GetJson());
     }
 
     /// <summary>
@@ -69,17 +236,18 @@ public partial class SpreadsheetPage
     /// replaces the current sheet with the loaded one.
     /// </summary>
     /// <param name="args">The event arguments, which contains the selected file name</param>
-    private async void HandleFileChooser( EventArgs args )
+    private async void HandleFileChooser(EventArgs args)
     {
         try
         {
             string fileContent = string.Empty;
 
-            InputFileChangeEventArgs eventArgs = args as InputFileChangeEventArgs ?? throw new Exception("unable to get file name");
-            if ( eventArgs.FileCount == 1 )
+            InputFileChangeEventArgs eventArgs =
+                args as InputFileChangeEventArgs ?? throw new Exception("unable to get file name");
+            if (eventArgs.FileCount == 1)
             {
                 var file = eventArgs.File;
-                if ( file is null )
+                if (file is null)
                 {
                     return;
                 }
@@ -90,15 +258,32 @@ public partial class SpreadsheetPage
                 // fileContent will contain the contents of the loaded file
                 fileContent = await reader.ReadToEndAsync();
 
-                // TODO: Use the loaded fileContent to replace the current spreadsheet
+                _spreadsheet = Spreadsheet.CreateFromJson(fileContent);
+                for(int r = 0; r < Rows; r++)
+                {
+                    for(int c = 0; c < Cols; c++)
+                    {
+                        ReloadCellBacking(r, c);
+                    }
+                }
 
                 StateHasChanged();
             }
         }
-        catch ( Exception e )
+        catch (Exception e)
         {
-            Debug.WriteLine( "an error occurred while loading the file..." + e );
+            Debug.WriteLine("an error occurred while loading the file..." + e);
         }
     }
 
+    /// <summary>
+    /// Reloads a cell's visual representation in the GUI.
+    /// </summary>
+    /// <param name="row">Column of the cell.</param>
+    /// <param name="col">Row of the cell.</param>
+    public void ReloadCellBacking(int row, int col)
+    {
+        CellsBackingStore[row, col] = _spreadsheet.GetCellValue(GetCellName(row, col)).ToString() ?? "";
+        CellsBackingColors[row, col] = _spreadsheet.GetCellColor(GetCellName(row, col));
+    }
 }

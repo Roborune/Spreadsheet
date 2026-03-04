@@ -230,6 +230,41 @@ public class Spreadsheet
             throw new SpreadsheetReadWriteException(e.Message);
         }
     }
+    
+    /// <summary>
+    /// Gets the JSON representation of the Spreadsheet.
+    /// </summary>
+    public string GetJson()
+    {
+        return JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
+    }
+
+    /// <summary>
+    /// Constructs a spreadsheet using the saved data in a JSON string.
+    /// <see cref="Save(string)"/>
+    /// </summary>
+    /// <exception cref="SpreadsheetReadWriteException">
+    ///   Thrown if the JSON can not be converted into a spreadsheet for any reason
+    /// </exception>
+    /// <param name="json">JSON representation of spreadsheet.</param>
+    public static Spreadsheet CreateFromJson(string json)
+    {
+        Spreadsheet? deserialized = JsonSerializer.Deserialize<Spreadsheet>(json);
+        if (deserialized == null)
+        {
+            throw new FileLoadException("Failed to load file.");
+        }
+
+        // Read from deserialized spreadsheet
+        foreach (KeyValuePair<string, Cell> c in deserialized._cells)
+        {
+            deserialized.SetContentsOfCell(c.Key, c.Value.StringValue);
+        }
+
+        // Make sure the new spreadsheet isn't considered "changed"
+        deserialized.Changed = false;
+        return deserialized;
+    }
 
     /// <summary>
     ///   <para>
@@ -355,6 +390,29 @@ public class Spreadsheet
             gotCell?.Value = (gotCell.Contents as Formula)?.Evaluate(LookupCell) ?? gotCell.Contents;
         }
         return updateCells;
+    }
+
+    /// <summary>
+    /// Returns the color of the cell of the given name.
+    /// </summary>
+    /// <param name="name">Name of cell.</param>
+    /// <returns>String hexadecimal color of the cell.</returns>
+    public string GetCellColor(string name)
+    {
+        // Normalize and check cell name
+        name = name.ToUpper();
+        CheckNameValidity(name);
+
+        return _cells.TryGetValue(name, out Cell? cell) ? cell.Color : Cell.DefaultColor;
+    }
+    
+    public void SetColorOfCell(string name, string color)
+    {
+        // Normalize and check cell name
+        name = name.ToUpper();
+        CheckNameValidity(name); 
+        
+        _cells.GetOrAdd(name, new Cell()).Color = color;
     }
 
     /// <summary>

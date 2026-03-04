@@ -1,47 +1,93 @@
 ﻿@namespace GUI.Components.Pages
-@page "/sheets"
+@page "/"
 @rendermode InteractiveServer
 @inherits LayoutComponentBase
-@inject IJSRuntime JsRuntime
+@inject IJSRuntime JsRuntime 
 
 <PageTitle>Spreadsheet</PageTitle>
 
 
-<span>
+<span> @*Save File*@
     <button class="btn btn-primary" @onclick="SaveFile">Save</button>
-    <label>Load</label><InputFile type="file" OnChange="HandleFileChooser" />
+    <label>Load</label><InputFile type="file" OnChange="HandleFileChooser"/>
+    
+    <button class="btn btn-primary" @onclick="()=>_history?.Undo()">Undo</button>
+    <button class="btn btn-primary" @onclick="()=>_history?.Redo()">Redo</button>
+    
 </span>
 
+@if (ShowError)
+{
+    <div class="modal show" tabindex="-1" style="display: block;" role="dialog">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Title</h5>
+                    <button type="button" class="btn-close" @onclick="() => ShowError = false"></button>
+                </div>
+                <div class="modal-body">
+                    Stuff
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="() => ShowError = false">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 <div>
+    <div>
+        <span> @*Content*@
+            Selected Cell: <input @bind="SelectedCellContents" @ref="_contentBox" 
+                                  @oninput="e => SelectedCellDisplayText = e.Value as string ?? string.Empty"/>
+            <input type="color" style="; padding:0" @bind="SelectedCellColor" 
+                   @oninput='e => SelectedCellDisplayColor = e.Value as string ?? "#FFFFFF" '/>
+        </span>
+    </div> @*Spreadsheet*@
     <div class="table-container">
         <div class="scrollable">
             <table class="table table-bordered">
                 <thead>
-                    <tr class="fixed-header">
-                        <th scope="col">&nbsp;</th>
-                        @for ( int col = 0; col < Cols; col++ )
-                        {
-                            <th scope="col">@Alphabet[col]</th>
-                        }
-                    </tr>
+                <tr class="fixed-header">
+                    <th scope="col">&nbsp;</th>
+                    @for (int col = 0; col < Cols; col++)
+                    {
+                        <th scope="col">@Alphabet[col]</th>
+                    }
+                </tr>
                 </thead>
 
-                <tbody>
-                    @for ( int row = 0; row < Rows; row++ )
-                    {
-                        <tr style="padding:0 !important;">
-                            <th style="padding:0 !important;" scope="row" class="fixed-column">@(row + 1)</th>
-                            @for ( int col = 0; col < Cols; col++ )
-                            {
-                                int r = row;
-                                int c = col;
+                <tbody> @*Cells*@
+                @for (int row = 0; row < Rows; row++)
+                {
+                    <tr style="padding:0 !important; vertical-align: middle">
+                        <th style="padding:0 !important;" scope="row" class="fixed-column">@(row + 1)</th>
+                        @for (int col = 0; col < Cols; col++)
+                        {
+                            int r = row;
+                            int c = col;
 
-                                <td @onclick="() => CellClicked(r,c)" style="padding:0 !important;">
-                                    <p class="spreadcell"> @CellsBackingStore[r, c]  </p>
-                                </td>
-                            }
-                        </tr>
-                    }
+                            <td @onclick="() => CellClicked(r, c)" style="padding:0 !important; background-color=@CellsBackingColors[r,c]">
+                                @{
+                                    bool selected = _selectedRow == r && _selectedCol == c;
+                                    if (selected)
+                                    {
+                                        <div class="spreadcell selected-cell">
+                                            @SelectedCellDisplayText
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="spreadcell">
+                                            @CellsBackingStore[r, c]
+                                        </div>
+                                    }
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
                 </tbody>
             </table>
         </div>
@@ -52,6 +98,15 @@
     .spreadcell {
         width: 150px;
         height: 40px;
+        overflow: hidden;
+    }
+
+
+    .selected-cell {
+        border-block: #0a58ca;
+        border-style: solid;
+        border-width: 2px;
+        overflow: visible;
     }
 
     .table-container {
@@ -96,8 +151,23 @@
         document.addEventListener('keydown', function (event) {
             console.log(`got key: ${event.key}`);
             if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+                console.log("registering key press event handler");
                 event.preventDefault(); // Prevent arrow keys from scrolling
             }
+            // Ctrl+Z
+            if (event.ctrlKey && event.key.toLowerCase() === 'z' && !event.shiftKey) {
+                event.preventDefault();
+                dotNetObject.invokeMethodAsync('HandleKeyPress', 'Ctrl+Z');
+                return;
+            }
+
+            // Ctrl+Shift+Z
+            if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'z') {
+                event.preventDefault();
+                dotNetObject.invokeMethodAsync('HandleKeyPress', 'Ctrl+Shift+Z');
+                return;
+            }
+
             dotNetObject.invokeMethodAsync('HandleKeyPress', event.key);
         });
     };
@@ -105,7 +175,7 @@
     function downloadFile(fileName, fileContent) {
         console.log(`download file ${fileName}`);
         // Create a blob with the file content
-        const blob = new Blob([fileContent], { type: "text/plain" });
+        const blob = new Blob([fileContent], {type: "text/plain"});
 
         // Create a link element
         const a = document.createElement("a");

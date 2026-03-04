@@ -37,15 +37,27 @@ public class Cell
     /// </summary>
     [JsonInclude]
     public string StringValue { get; set; } = "";
+    
+    /// <summary>
+    /// The color of the cell.
+    /// </summary>
+    [JsonInclude]
+    public string Color { get; set; } = DefaultColor;
 
     /// <summary>
     /// Whether the cell is considered empty.
     /// </summary>
     [JsonIgnore]
-	public bool IsEmpty => Contents == DefaultValue;
+	public bool IsEmpty => Contents == DefaultValue && Color == DefaultColor;
 
     /// <summary>
     /// The default value of an empty cell. This is an empty string.
     /// </summary>
     public static readonly object DefaultValue = "";
+    
+    /// <summary>
+    /// The default color of a cell.
+    /// </summary>
+    public static readonly string DefaultColor = "#FFFFFF";
+    
 }
