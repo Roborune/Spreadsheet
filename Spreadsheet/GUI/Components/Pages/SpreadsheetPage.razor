@@ -1,19 +1,26 @@
 ﻿@namespace GUI.Components.Pages
 @page "/"
 @rendermode InteractiveServer
+@using Formula
 @inherits LayoutComponentBase
 @inject IJSRuntime JsRuntime 
 
 <PageTitle>Spreadsheet</PageTitle>
 
 
-<span> @*Save File*@
+<span class="span-row"> @*Save File*@
+    <label>Name&nbsp</label><input @bind="FileSaveName"/>
+    <p style="width: stretch"></p>
     <button class="btn btn-primary" @onclick="SaveFile">Save</button>
-    <label>Load</label><InputFile type="file" OnChange="HandleFileChooser"/>
-    
+    <p style="width: 10px"></p>
+    <button class="btn btn-secondary">
+    <label>Load&nbsp</label><InputFile type="file" OnChange="HandleFileChooser"/>
+    </button>
+</span>
+<span class="span-row">
     <button class="btn btn-primary" @onclick="()=>_history?.Undo()">Undo</button>
+    <p style="width: 10px"></p>
     <button class="btn btn-primary" @onclick="()=>_history?.Redo()">Redo</button>
-    
 </span>
 
 @if (ShowError)
@@ -22,14 +29,14 @@
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Title</h5>
-                    <button type="button" class="btn-close" @onclick="() => ShowError = false"></button>
+                    <h5 class="modal-title">Error</h5>
+                    <button type="button" class="btn-close" @onclick="HideErrorMessage"></button>
                 </div>
                 <div class="modal-body">
-                    Stuff
+                    @ErrorMessage
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="() => ShowError = false">Close</button>
+                    <button type="button" class="btn btn-secondary" @onclick="HideErrorMessage">Close</button>
                 </div>
             </div>
         </div>
@@ -38,10 +45,15 @@
 
 <div>
     <div>
-        <span> @*Content*@
-            Selected Cell: <input @bind="SelectedCellContents" @ref="_contentBox" 
+        <span class="span-row"> @*Content*@
+            <label>@GetCellName(_selectedRow, _selectedCol) Content:</label> 
+            <input @bind="SelectedCellContents" @ref="_contentBox" 
                                   @oninput="e => SelectedCellDisplayText = e.Value as string ?? string.Empty"/>
-            <input type="color" style="; padding:0" @bind="SelectedCellColor" 
+            
+            <p style="width: 10px"></p>
+            
+            <label>Background Color:</label>
+            <input type="color" style="padding:0 !important;" @bind="SelectedCellColor" 
                    @oninput='e => SelectedCellDisplayColor = e.Value as string ?? "#FFFFFF" '/>
         </span>
     </div> @*Spreadsheet*@
@@ -70,6 +82,12 @@
 
                             <td @onclick="() => CellClicked(r, c)" style="padding:0 !important;">
                                 @{
+                                    //TODO Fix
+                                    if (IsCellError(r,c))
+                                    {
+                                        <p style="width: 5px; background-color: red"></p>
+                                    }
+                                    
                                     bool selected = _selectedRow == r && _selectedCol == c;
                                     if (selected)
                                     {
@@ -95,12 +113,18 @@
 </div>
 
 <style>
+    .span-row {
+        align-items: center;
+        display: flex;
+        padding: 2px;
+    }
+    
     .spreadcell {
         width: 150px;
         height: 40px;
         overflow: hidden;
+        align-content: center;
     }
-
 
     .selected-cell {
         border-block: #0a58ca;
