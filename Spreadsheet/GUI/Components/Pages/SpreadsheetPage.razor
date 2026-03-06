@@ -1,7 +1,6 @@
 ﻿@namespace GUI.Components.Pages
 @page "/"
 @rendermode InteractiveServer
-@using Formula
 @inherits LayoutComponentBase
 @inject IJSRuntime JsRuntime 
 
@@ -82,12 +81,6 @@
 
                             <td @onclick="() => CellClicked(r, c)" style="padding:0 !important;">
                                 @{
-                                    //TODO Fix
-                                    if (IsCellError(r,c))
-                                    {
-                                        <p style="width: 5px; background-color: red"></p>
-                                    }
-                                    
                                     bool selected = _selectedRow == r && _selectedCol == c;
                                     if (selected)
                                     {
@@ -99,6 +92,10 @@
                                     {
                                         <div class="spreadcell" style="background-color: @CellsBackingColors[r,c]">
                                             @CellsBackingStore[r, c]
+                                            @if (IsCellError(r,c))
+                                            {
+                                                <div class="formula-error-block"></div>
+                                            }
                                         </div>
                                     }
                                 }
@@ -113,6 +110,17 @@
 </div>
 
 <style>
+    .formula-error-block {
+        top: -10px;
+        left: 0;
+        display: inline-block;
+        position: absolute;
+        width: 0;
+        height: 0;
+        border: solid 10px;
+        border-color: transparent transparent transparent red;
+    }
+    
     .span-row {
         align-items: center;
         display: flex;
@@ -124,6 +132,7 @@
         height: 40px;
         overflow: hidden;
         align-content: center;
+        position: relative;
     }
 
     .selected-cell {
@@ -135,6 +144,7 @@
 
     .table-container {
         overflow-x: auto;
+        border-top: solid 2px;
     }
 
     .fixed-header {
@@ -154,7 +164,8 @@
     .scrollable {
         white-space: nowrap; /* Ensures no line breaks within cells */
         width: 1000px;
-        height: 500px;
+        height: calc(100vh - 200px);
+        bottom: 0;
         margin: -1px;
     }
 </style>
