@@ -2,9 +2,12 @@
 // Copyright (c) 2024 UofU-CS3500. All rights reserved.
 // </copyright>
 
-using System.Diagnostics;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using Formula;
 using Spreadsheets;
 using Microsoft.AspNetCore.Components;
 
@@ -38,26 +41,60 @@ public partial class SpreadsheetPage
 
 
     /// <summary>
-    ///   <para> Gets or sets the data for all the cells in the spreadsheet GUI. </para>
+    ///   <para> Gets the data for all the cells in the spreadsheet GUI. </para>
     ///   <remarks>Backing Store for HTML</remarks>
     /// </summary>
-    private string[,] CellsBackingStore { get; set; } = new string[Rows, Cols];
-    private string[,] CellsBackingColors { get; set; } = new string[Rows, Cols];
+    private string[,] CellsBackingStore { get; } = new string[Rows, Cols];
+    
+    /// <summary>
+    /// Gets the colors of all the cells in the spreadsheet GUI.
+    /// </summary>
+    private string[,] CellsBackingColors { get; } = new string[Rows, Cols];
 
 
+    /// <summary>
+    /// The spreadsheet currently being edited.
+    /// </summary>
     private Spreadsheet _spreadsheet = new();
+    
+    /// <summary>
+    /// The history (if any) of the current spreadsheet editing session.
+    /// </summary>
     private History? _history;
 
+    /// <summary>
+    /// The coordinates of the selected cell within the GUI.
+    /// </summary>
     private int _selectedRow, _selectedCol;
-    private ElementReference _contentBox;
     
+    /// <summary>
+    /// The input box that holds the currently selected cell's contents.
+    /// </summary>
+    private ElementReference _contentBox;
 
+    /// <summary>
+    /// Gets or sets the selected cell's display text (for realtime display).
+    /// </summary>
     private string SelectedCellDisplayText { get; set; } = "";
+    
+    /// <summary>
+    /// Gets or sets the selected cell's display color (for realtime display).
+    /// </summary>
     private string SelectedCellDisplayColor { get; set; } = "";
+    
+    /// <summary>
+    /// Whether an error message is showing.
+    /// </summary>
+    private bool ShowError { get; set; }
+    
+    /// <summary>
+    /// The current text of any shown error message.
+    /// </summary>
+    private string ErrorMessage { get; set; } = "";
 
-
-    private bool ShowError { get; set; } = false;
-
+    /// <summary>
+    /// Gets of sets the selected cell's stored contents.
+    /// </summary>
     private string SelectedCellContents
     {
         get => GetCellContents(_selectedRow, _selectedCol);
@@ -68,6 +105,9 @@ public partial class SpreadsheetPage
         }
     }
 
+    /// <summary>
+    /// Gets or sets the selected cell's stored color.
+    /// </summary>
     private string SelectedCellColor
     {
         get => GetCellColor(_selectedRow, _selectedCol);
@@ -77,7 +117,6 @@ public partial class SpreadsheetPage
             SelectedCellDisplayColor = CellsBackingColors[_selectedRow, _selectedCol];
         }
     }
-    
     
     /// <summary>
     /// Adds a listener for keypresses on blazor page.
@@ -113,8 +152,6 @@ public partial class SpreadsheetPage
         
         return Task.CompletedTask;
     }
-    
-
 
     /// <summary>
     /// Handler for when a cell is clicked
@@ -177,8 +214,19 @@ public partial class SpreadsheetPage
         }
         catch (Exception e)
         {
-            ShowError = true;
+            ShowErrorMessage(e.Message);
         }
+    }
+
+    /// <summary>
+    /// Gets whether a cell contains a formula error.
+    /// </summary>
+    /// <param name="row">Row of the cell.</param>
+    /// <param name="col">Column of the cell.</param>
+    /// <returns></returns>
+    private bool IsCellError(int row, int col)
+    {
+        return _spreadsheet.GetCellValue(GetCellName(row, col)) is FormulaError;
     }
     
     /// <summary>
@@ -224,7 +272,7 @@ public partial class SpreadsheetPage
         }
         catch (Exception e)
         {
-            ShowError = true;
+            ShowErrorMessage(e.Message);
         }
     }
 
@@ -233,7 +281,7 @@ public partial class SpreadsheetPage
     /// </summary>
     /// <param name="contents">The contents of the cell.</param>
     /// <returns>The string value of the contents.</returns>
-    private string CellContentsToString(object contents)
+    private static string CellContentsToString(object contents)
     {
         if (contents is Formula.Formula f) return $"={f}";
         return contents.ToString() ?? "";
@@ -298,6 +346,7 @@ public partial class SpreadsheetPage
                 // fileContent will contain the contents of the loaded file
                 fileContent = await reader.ReadToEndAsync();
 
+                // Load speadsheet into backing
                 _spreadsheet = Spreadsheet.CreateFromJson(fileContent);
                 for(int r = 0; r < Rows; r++)
                 {
@@ -306,14 +355,38 @@ public partial class SpreadsheetPage
                         ReloadCellBacking(r, c);
                     }
                 }
+                
+                // Set any relevant local data
+                _history = null;
+                FileSaveName = file.Name;
+                CellClicked(0,0);
 
                 StateHasChanged();
             }
         }
         catch (Exception e)
         {
-            Debug.WriteLine("an error occurred while loading the file..." + e);
+            ShowErrorMessage("An error occurred while loading the file..." + e);
         }
+    }
+
+    /// <summary>
+    /// Shows an error message with the given content.
+    /// </summary>
+    /// <param name="message">The message to show the user.</param>
+    private void ShowErrorMessage(string message)
+    {
+        ShowError = true;
+        ErrorMessage = message;
+    }
+    
+    /// <summary>
+    /// Hides any visible error message.
+    /// </summary>
+    private void HideErrorMessage()
+    {
+        ShowError = false;
+        ErrorMessage = "";
     }
 
     /// <summary>
