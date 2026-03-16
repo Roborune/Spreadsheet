@@ -8,44 +8,33 @@
 <br/>
 
 
-@*About the spreadsheet*@
-<h5>About the spreadsheet</h5>
-<p> For our spreadsheet we focused on UI, Customization, and a few additional features</p>
+@*How to use*@
+<h5>How to use</h5>
+<ul>
+    <li>Select any cell by clicking it. The selected cell should be highlighted by a blue box. 
+        Contents box for the selected cell is automatically selected when clicked.</li>
+    <li>Type string or values normally, to start a formula begin the cell contents with an '='. 
+        Hitting enter or clicking off the cell will finalize your input.</li>
+    <li>You can change the background color of the currently selected cell by clicking on the background color
+        swatch and using the color picker to choose a new color.</li>
+    <li>Variables (i.e. A1, B2, etc.) are case insensitive when entered and can only refer to cells within the grid.
+        This is limited from A1-Z50.</li>
+    <li>To save, type the desired filename (including extension) into the box left of the save button, and press save.</li>
+    <li>To load a spreadsheet, select a file via the "browse" button.</li>
+    <li>Undo and redo buttons can be found above information about the selected cell. 
+        The keybinds are Ctrl+Z for undo and Ctrl+Shift+Z for redo.</li>
+</ul>
 <br/>
 
 @*Additions*@
 <h5>Our Additions</h5>
-
-<ul> @*Bullet Points*@        @*TODO: make it look pretty*@
-    
-    @*UNDO REDO*@
-    <li>Undo/Redo</li>
-    <ul>
-        <li>test</li>
-    </ul>
-    <br/>
-
-    @*HIGHLIGHT CELL*@
-    <li>Selected cell is highlighted with a outline</li>
-    <ul>
-        <li>test</li>
-    </ul>
-    <br/>
-
-    @*Cell Content Features*@
-    <li>Additional features to cells on spreadsheet</li>
-    <ul>
-        <li>cells update live</li>
-        <li>Text escapes cell only when selected</li>
-        <li>selecting cell with formula, cell shows formula's string content</li>
-        <li>hitting enter evaluates cell</li>
-    </ul>
-    <br/>
-
-    @*Cell Background Color*@
-    <li>Cell Color ( works with save and undo )</li>
-    <ul>
-        <li>test</li>
-    </ul>
-
+<ul> @*Bullet Points*@
+    <li>Basic undo/redo system. Works with background colors, cell contents, etc.</li>
+    <li>The selected cell is highlighted with a outline.</li>
+    <li>Cells update live while editing.</li>
+    <li>When cell selected, the text overflows. When deselected, it is cut off.</li>
+    <li>Hitting enter will evaluate cell and all effected cells.</li>
+    <li>Cells containing errors are indicated with a red marker.</li>
+    <li>Cells background color can be changed via box near cell value</li>
+        <ul>Note: background colors are saved into the spreadsheet file.</ul>
 </ul>

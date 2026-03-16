@@ -1,4 +1,6 @@
-﻿namespace GUI;
+﻿// <authors> Josh Verhaaren and Roanan Hammons </authors>
+// <date> 3/5/2026 </date>
+namespace GUI;
 
 using Components.Pages;
 using System.Collections.Generic;

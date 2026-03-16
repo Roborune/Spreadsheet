@@ -9,7 +9,7 @@
 
 <span class="span-row"> @*Save File*@
     <label>Name&nbsp</label><input @bind="FileSaveName"/>
-    <p style="width: stretch"></p>
+    <p style="width: 5px"></p>
     <button class="btn btn-primary" @onclick="SaveFile">Save</button>
     <p style="width: 10px"></p>
     <button class="btn btn-secondary">
@@ -45,13 +45,20 @@
 <div>
     <div>
         <span class="span-row"> @*Content*@
-            <label>@GetCellName(_selectedRow, _selectedCol) Content:</label> 
-            <input @bind="SelectedCellContents" @ref="_contentBox" 
-                                  @oninput="e => SelectedCellDisplayText = e.Value as string ?? string.Empty"/>
+            <div>
+                <span class="span-row">
+                    <label>@GetCellName(_selectedRow, _selectedCol) Content:&nbsp</label>
+                    <input @bind="SelectedCellContents" @ref="_contentBox"
+                           @oninput="e => SelectedCellDisplayText = e.Value as string ?? string.Empty"/>
+                </span>
+                <span class="span-row">
+                    <input @bind="CellsBackingStore[_selectedRow,_selectedCol]" style="width: 100%" disabled/>
+                </span>
+            </div>
             
             <p style="width: 10px"></p>
             
-            <label>Background Color:</label>
+            <label>Background Color:&nbsp</label>
             <input type="color" style="padding:0 !important;" @bind="SelectedCellColor" 
                    @oninput='e => SelectedCellDisplayColor = e.Value as string ?? "#FFFFFF" '/>
         </span>
@@ -139,12 +146,14 @@
         border-block: #0a58ca;
         border-style: solid;
         border-width: 2px;
+        z-index: 1;
         overflow: visible;
     }
 
     .table-container {
         overflow-x: auto;
         border-top: solid 2px;
+        margin-top: 5px;
     }
 
     .fixed-header {
@@ -164,7 +173,7 @@
     .scrollable {
         white-space: nowrap; /* Ensures no line breaks within cells */
         width: 1000px;
-        height: calc(100vh - 200px);
+        height: calc(100vh - 250px);
         bottom: 0;
         margin: -1px;
     }

@@ -1,4 +1,6 @@
-﻿namespace GUI;
+﻿// <authors> Josh Verhaaren and Roanan Hammons </authors>
+// <date> 3/5/2026 </date>
+namespace GUI;
 
 /// <summary>
 /// A step in a history chain of cell states.
@@ -32,7 +34,7 @@ public class HistoryStep
     /// <param name="col">Column of the cell.</param>
     /// <param name="contents">Contents of the cell.</param>
     /// <param name="color">Color of the cell.</param>
-    
+   
     public HistoryStep(int row, int col, string contents, string color)
     {
         Row = row; 

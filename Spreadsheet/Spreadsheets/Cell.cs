@@ -1,6 +1,5 @@
-﻿// <authors> Josh Verhaaren u1050949 </authors>
-// <date> 2/11/2026 </date>
-
+﻿// <authors> Josh Verhaaren and Roanan Hammons </authors>
+// <date> 3/5/2026 </date>
 
 namespace Spreadsheets;
 

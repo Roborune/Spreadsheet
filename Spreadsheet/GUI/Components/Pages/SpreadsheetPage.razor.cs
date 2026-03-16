@@ -1,12 +1,11 @@
 ﻿// <copyright file="SpreadsheetPage.razor.cs" company="UofU-CS3500">
 // Copyright (c) 2024 UofU-CS3500. All rights reserved.
 // </copyright>
+// <authors> Josh Verhaaren and Roanan Hammons </authors>
+// <date> 3/5/2026 </date>
 
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
-using System;
-using System.IO;
-using System.Threading.Tasks;
 using Formula;
 using Spreadsheets;
 using Microsoft.AspNetCore.Components;
@@ -209,8 +208,31 @@ public partial class SpreadsheetPage
             }
             
             // Set the contents and update backing
-            _spreadsheet.SetContentsOfCell(GetCellName(row, col), value);
-            ReloadCellBacking(row, col);
+            string cell = GetCellName(row, col);
+            object previousContents = _spreadsheet.GetCellContents(cell);
+            IList<string> updateCells = _spreadsheet.SetContentsOfCell(cell, value);
+
+            // Check for out of bounds variables
+            if (_spreadsheet.GetCellContents(cell) is Formula.Formula f)
+            {
+                foreach (string v in f.GetVariables())
+                {
+                    (int r, int c) = GetCellLocation(v);
+                    // If any variable is out of bounds throw, and set contents to previous contents.
+                    if (r >= Rows || c >= Cols)
+                    {
+                        _spreadsheet.SetContentsOfCell(cell, CellContentsToString(previousContents));
+                        throw new IndexOutOfRangeException($"Variable {v} is out of range.");
+                    }
+                }
+            }
+            
+            // Update cells
+            foreach (string update in updateCells)
+            {
+                (int r, int c) = GetCellLocation(update);
+                ReloadCellBacking(r, c);
+            }
         }
         catch (Exception e)
         {
@@ -223,7 +245,7 @@ public partial class SpreadsheetPage
     /// </summary>
     /// <param name="row">Row of the cell.</param>
     /// <param name="col">Column of the cell.</param>
-    /// <returns></returns>
+    /// <returns>Whether the cell contains a formula error.</returns>
     private bool IsCellError(int row, int col)
     {
         return _spreadsheet.GetCellValue(GetCellName(row, col)) is FormulaError;
@@ -307,6 +329,27 @@ public partial class SpreadsheetPage
     public static string GetCellName(int row, int col)
     {
         return $"{Alphabet[col]}{row + 1}";
+    }
+
+    /// <summary>
+    /// Returns the cell GUI coordinates (row, col) from cellName.
+    /// </summary>
+    /// <param name="cellName">Cells variable name</param>
+    /// <returns>Two integers, the first the row, and the second the column of the cell.</returns>
+    private static (int row, int col) GetCellLocation(string cellName)
+    {
+        // Letters
+        int c = 0;
+        int i;
+        for (i = 0; !char.IsDigit(cellName[i]); i++)
+        {
+            c *= 26;
+            c += cellName[i] - 'A' + 1;
+        }
+
+        // Numbers
+        int r = int.Parse(cellName.Substring(i));
+        return (r - 1, c - 1);
     }
 
     /// <summary>
